@@ -60,16 +60,7 @@ impl AgentDataProvider for ZipProvider {
             }
             let projects =
                 task::spawn_blocking(|| load_from_directory(root, password, keys)).await?;
-            let diff = projects
-                .iter()
-                .map(|project| ProjectDiff::Created(project.key().to_string()))
-                .collect();
-
-            projects.into_iter().for_each(|(key, project)| {
-                let _ = data.projects.insert(key, project);
-            });
-
-            Ok(diff)
+            Ok(crate::provider::apply_loaded(&data, projects))
         }
     }
 }

@@ -183,4 +183,5 @@ RATE_LIMIT__WINDOW=60000     # the window, in milliseconds (default one minute)
 
 - Connectors (outside calls from a decision): [connectors.md](connectors.md)
 - Decision log (records sent to Studio): [decision-log.md](decision-log.md)
+- Releases that take effect on a date: [effective-dates.md](effective-dates.md)
 - Rules OpenAPI and type resolution: [rules-openapi.md](rules-openapi.md)
