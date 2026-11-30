@@ -12,6 +12,7 @@ use tokio::{task, time};
 use zen_engine::DecisionEngine;
 
 use crate::config::{EnvironmentConfig, GlobalAgentConfig, ProviderConfig};
+use crate::effective_at::{Pending, not_yet_in_force};
 use crate::engine_ext::EngineExtension;
 use crate::provider::azure_storage::AzureStorageProvider;
 use crate::provider::filesystem::FilesystemProvider;
@@ -128,28 +129,66 @@ impl Agent {
         diff: Vec<ProjectDiff>,
         refreshed_projects: DashMap<String, Arc<Project>>,
     ) -> Vec<ProjectDiff> {
+        let now = Utc::now();
         let diff = diff
             .into_iter()
             .filter_map(|change| match &change {
                 ProjectDiff::Created(key) | ProjectDiff::Updated(key) => {
                     match refreshed_projects.get(key) {
                         Some(project) => {
-                            data.projects.insert(key.to_string(), project.clone());
-                            Some(change)
+                            // A release that takes effect later waits; what is live keeps
+                            // serving until its instant (DNK-78).
+                            match not_yet_in_force(project.as_ref(), now) {
+                                Some(effective_at) => {
+                                    data.pending.hold(key, project.clone(), effective_at);
+                                    tracing::info!(
+                                        project = %key,
+                                        effective_at = %effective_at.to_rfc3339(),
+                                        "Release loaded; it takes effect later."
+                                    );
+                                    None
+                                }
+                                None => {
+                                    // Cancelling a schedule republishes the live release, so
+                                    // anything this project was waiting for is dropped.
+                                    data.pending.forget(key);
+                                    data.projects.insert(key.to_string(), project.clone());
+                                    Some(change)
+                                }
+                            }
                         }
                         None => {
+                            data.pending.forget(key);
                             data.projects.remove(key);
                             None
                         }
                     }
                 }
                 ProjectDiff::Removed(key) => {
+                    data.pending.forget(key);
                     data.projects.remove(key);
                     Some(change)
                 }
             })
             .collect::<Vec<_>>();
         diff
+    }
+
+    /// Puts live every release whose instant has passed, on the refresh tick that follows it.
+    /// Returns what changed, so the caller reports it as it reports a reload.
+    pub fn apply_due_releases(data: &Arc<AgentData>, now: DateTime<Utc>) -> Vec<ProjectDiff> {
+        data.pending
+            .due(now)
+            .into_iter()
+            .map(|(key, project)| {
+                let existed = data.projects.insert(key.clone(), project).is_some();
+                tracing::info!(project = %key, "Scheduled release is now in force.");
+                match existed {
+                    true => ProjectDiff::Updated(key),
+                    false => ProjectDiff::Created(key),
+                }
+            })
+            .collect()
     }
 
     pub fn project(&self, project: &str) -> Option<Arc<Project>> {
@@ -177,10 +216,17 @@ impl Agent {
     async fn refresh_data(&self) -> anyhow::Result<Vec<ProjectDiff>> {
         tracing::debug!("Refreshing agent data");
         let diff = self.provider.load_data(self.data.clone()).await;
-        if diff.as_ref().is_ok_and(|d| d.is_empty()) {
+        // A release whose instant has passed goes live on this tick, whether or not the store
+        // changed: the switch must not wait for Studio to publish anything (DNK-78).
+        let due = Self::apply_due_releases(&self.data, Utc::now());
+        if diff.as_ref().is_ok_and(|d| d.is_empty()) && due.is_empty() {
             tracing::debug!("No changes found during agent data refresh");
             return Ok(Default::default());
         }
+        let diff = diff.map(|mut changes| {
+            changes.extend(due);
+            changes
+        });
 
         match &diff {
             Ok(data) => data.iter().for_each(|diff| match diff {
@@ -203,7 +249,9 @@ impl Agent {
     }
 
     pub fn register_refresh_data(&self) {
-        if !self.provider.should_refresh() {
+        // A provider that never changes still needs the tick when it holds a release waiting
+        // for its instant: the switch comes from the clock, not from the store (DNK-78).
+        if !self.provider.should_refresh() && self.data.pending.is_empty() {
             return;
         }
 
@@ -223,7 +271,18 @@ impl Agent {
 
             loop {
                 interval.tick().await;
-                let _ = this.refresh_data().await;
+                match this.provider.should_refresh() {
+                    true => {
+                        let _ = this.refresh_data().await;
+                    }
+                    // Nothing to re-read: only the waiting releases can change.
+                    false => {
+                        let due = Self::apply_due_releases(&this.data, Utc::now());
+                        if !due.is_empty() && this.data.pending.is_empty() {
+                            break;
+                        }
+                    }
+                }
             }
         });
     }
@@ -243,6 +302,8 @@ pub struct Project {
 #[derive(Debug, Default)]
 pub struct AgentData {
     pub projects: Arc<DashMap<String, Arc<Project>>>,
+    /// Releases loaded but not yet in force (DNK-78).
+    pub pending: Arc<Pending>,
 }
 
 impl AgentData {
@@ -250,17 +311,24 @@ impl AgentData {
         let removal = self
             .projects
             .iter()
-            .filter_map(|e| {
-                let not_exists = data.iter().find(|o| &o.key == e.key()).is_none();
-
-                not_exists.then_some(ProjectDiff::Removed(e.key().to_string()))
-            })
+            .map(|e| e.key().to_string())
+            // A release waiting for its instant is gone too when its artifact is (DNK-78).
+            .chain(self.pending.keys())
+            .filter(|key| data.iter().find(|o| &o.key == key).is_none())
+            .map(ProjectDiff::Removed)
             .collect::<Vec<ProjectDiff>>();
 
         let updates = data
             .into_iter()
             .filter_map(|obj| {
                 let Some(current_value) = self.projects.get(&obj.key) else {
+                    // Already loaded and waiting: re-reading the same bytes is not a change.
+                    if self
+                        .pending
+                        .holds_artifact(&obj.key, obj.content_hash.as_deref())
+                    {
+                        return None;
+                    }
                     return Some(ProjectDiff::Created(obj.key));
                 };
 
@@ -274,6 +342,36 @@ impl AgentData {
             .chain(updates.into_iter())
             .collect::<Vec<ProjectDiff>>()
     }
+}
+
+/// Puts a freshly loaded set of projects into the agent, holding back any release that is not
+/// in force yet (DNK-78). The providers that read everything at once share it, so a scheduled
+/// release waits whatever the artifacts are stored in.
+pub(crate) fn apply_loaded(
+    data: &AgentData,
+    projects: DashMap<String, Arc<Project>>,
+) -> Vec<ProjectDiff> {
+    let now = Utc::now();
+    projects
+        .into_iter()
+        .filter_map(
+            |(key, project)| match not_yet_in_force(project.as_ref(), now) {
+                Some(effective_at) => {
+                    data.pending.hold(&key, project, effective_at);
+                    tracing::info!(
+                        project = %key,
+                        effective_at = %effective_at.to_rfc3339(),
+                        "Release loaded; it takes effect later."
+                    );
+                    None
+                }
+                None => {
+                    data.projects.insert(key.clone(), project);
+                    Some(ProjectDiff::Created(key))
+                }
+            },
+        )
+        .collect()
 }
 
 pub trait AgentDataProvider {

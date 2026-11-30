@@ -5,6 +5,7 @@ mod connectors;
 mod contract;
 mod data;
 pub mod decision_log;
+mod effective_at;
 mod engine_ext;
 mod immutable_loader;
 mod provider;
