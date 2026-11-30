@@ -20,6 +20,7 @@ fn release() -> ReleaseData {
             name: None,
             status: None,
             commit_id: None,
+            effective_at: None,
         }),
         environment: None,
     }

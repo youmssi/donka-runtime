@@ -1,4 +1,6 @@
-use serde::{Deserialize, Serialize};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 use std::sync::Arc;
 
 use crate::data::access::{AccessTokenHash, lenient_hashes};
@@ -43,6 +45,38 @@ pub struct ReleaseDataRelease {
     /// advertised `draft | published`; the agent does not validate it.
     pub status: Option<Arc<str>>,
     pub commit_id: Option<Arc<str>>,
+    /// Donka: the instant this release takes effect (DNK-78). Until then the agent keeps
+    /// serving what it already holds. Absent means "in force as soon as it is loaded",
+    /// which is every artifact written before this field existed.
+    #[serde(default, deserialize_with = "lenient_instant")]
+    pub effective_at: Option<DateTime<Utc>>,
+}
+
+/// Reads `effectiveAt` without ever failing the whole config, like the token hashes beside
+/// it. A date the agent cannot read is dropped with a warning, which makes the release take
+/// effect when it is loaded — the behaviour of every artifact that carries no date at all.
+fn lenient_instant<'de, D>(deserializer: D) -> Result<Option<DateTime<Utc>>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Value::deserialize(deserializer)?;
+    if value.is_null() {
+        return Ok(None);
+    }
+    let Some(text) = value.as_str() else {
+        tracing::warn!("effectiveAt is not a string; it is ignored");
+        return Ok(None);
+    };
+    match DateTime::parse_from_rfc3339(text) {
+        Ok(instant) => Ok(Some(instant.with_timezone(&Utc))),
+        Err(error) => {
+            tracing::warn!(
+                ?error,
+                "effectiveAt is not an RFC 3339 instant; it is ignored"
+            );
+            Ok(None)
+        }
+    }
 }
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -80,6 +114,11 @@ impl ReleaseData {
 
     pub fn environment_id(&self) -> Option<&Arc<str>> {
         self.environment.as_ref()?.id.as_ref()
+    }
+
+    /// When this release takes effect, if it says.
+    pub fn effective_at(&self) -> Option<DateTime<Utc>> {
+        self.release.as_ref()?.effective_at
     }
 
     /// The meta emission decision shared by the evaluate response and the
