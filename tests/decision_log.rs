@@ -318,4 +318,3 @@ async fn every_evaluation_reaches_the_decision_log() {
     assert_eq!(received.lock().unwrap().len(), 7);
     std::fs::remove_dir_all(root).ok();
 }
-
