@@ -222,8 +222,14 @@ async fn connector_nodes_call_the_service_with_the_secret_from_the_environment()
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["items"][0]["result"]["bureau"], json!({ "score": 712 }));
-    assert_eq!(body["items"][1]["result"]["bureau"], json!({ "score": 480 }));
+    assert_eq!(
+        body["items"][0]["result"]["bureau"],
+        json!({ "score": 712 })
+    );
+    assert_eq!(
+        body["items"][1]["result"]["bureau"],
+        json!({ "score": 480 })
+    );
     assert!(!body.to_string().contains(SECRET));
 
     std::fs::remove_dir_all(root).ok();
