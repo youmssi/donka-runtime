@@ -284,3 +284,45 @@ async fn every_evaluation_reaches_the_decision_log() {
     assert_eq!(received.lock().unwrap().len(), 5);
     std::fs::remove_dir_all(root).ok();
 }
+
+/// A portfolio run is read back row by row and as a whole: every item in a batch becomes a
+/// record in its own right, carrying the reference the caller gave that row — or the batch's
+/// when the row gave none — and the identifier the whole run shares.
+#[tokio::test]
+async fn every_item_of_a_batch_is_recorded_with_its_own_reference_and_the_batch() {
+    let (url, received) = studio().await;
+    let root = projects();
+    let router = router(&root, url).await;
+
+    let answer = evaluate(
+        &router,
+        "/api/projects/credit/evaluate-batch/limit.json",
+        Some("PORTFOLIO-2026-11"),
+        json!({ "inputs": [
+            { "input": { "amount": 250 }, "reference": "APP-2026-0101" },
+            { "input": { "amount": 900 } },
+        ] }),
+    )
+    .await;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.body);
+    let batch_id = answer.body["batchId"].as_str().expect("batchId").to_owned();
+    let first = answer.body["items"][0]["decisionId"]
+        .as_str()
+        .expect("a record for the first row")
+        .to_owned();
+    let second = answer.body["items"][1]["decisionId"]
+        .as_str()
+        .expect("a record for the second row")
+        .to_owned();
+    assert_ne!(first, second, "each row is addressable on its own");
+
+    let first = record(&received, &first).await;
+    let second = record(&received, &second).await;
+    assert_eq!(first["reference"], json!("APP-2026-0101"));
+    // No reference of its own: the batch's stands in, so the row is still traceable.
+    assert_eq!(second["reference"], json!("PORTFOLIO-2026-11"));
+    assert_eq!(first["batchId"], json!(batch_id));
+    assert_eq!(second["batchId"], json!(batch_id));
+    assert_eq!(first["input"], json!({ "amount": 250 }));
+    assert_eq!(second["input"], json!({ "amount": 900 }));
+}
