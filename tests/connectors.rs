@@ -222,13 +222,16 @@ async fn connector_nodes_call_the_service_with_the_secret_from_the_environment()
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
+    // A row carries the engine's answer whole, where a single call flattens it into the body.
     assert_eq!(
-        body["items"][0]["result"]["bureau"],
-        json!({ "score": 712 })
+        body["items"][0]["result"]["result"]["bureau"],
+        json!({ "score": 712 }),
+        "{body}"
     );
     assert_eq!(
-        body["items"][1]["result"]["bureau"],
-        json!({ "score": 480 })
+        body["items"][1]["result"]["result"]["bureau"],
+        json!({ "score": 480 }),
+        "{body}"
     );
     assert!(!body.to_string().contains(SECRET));
 
