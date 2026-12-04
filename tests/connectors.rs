@@ -115,6 +115,21 @@ async fn evaluate(router: &Router, uri: &str, context: Value) -> (StatusCode, Va
     )
 }
 
+/// Posts a batch of inputs, as a portfolio run does.
+async fn evaluate_batch(router: &Router, uri: &str, inputs: Value) -> (StatusCode, Value) {
+    let request = Request::post(uri)
+        .header("Content-Type", "application/json")
+        .body(Body::from(json!({ "inputs": inputs }).to_string()))
+        .unwrap();
+    let response = router.clone().oneshot(request).await.unwrap();
+    let status = response.status();
+    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
 #[tokio::test]
 async fn connector_nodes_call_the_service_with_the_secret_from_the_environment() {
     // SAFETY: set before the handler reads it; no other test in this binary touches it.
@@ -193,6 +208,32 @@ async fn connector_nodes_call_the_service_with_the_secret_from_the_environment()
         evaluate(&router, "/api/rules/bureau/evaluate/other.json", applicant).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["code"], json!("evaluate.integrationsNotSupported"));
+
+    // A connector runs for every row of a batch, with that row's own input: the bureau scores
+    // A1 at 712 and anyone else at 480, so the two rows cannot be answered by one call
+    // (DNK-70).
+    let (status, body) = evaluate_batch(
+        &router,
+        "/api/projects/bureau/evaluate-batch/score.json",
+        json!([
+            { "input": { "applicant": { "id": "A1" } } },
+            { "input": { "applicant": { "id": "B2" } } },
+        ]),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // A row carries the engine's answer whole, where a single call flattens it into the body.
+    assert_eq!(
+        body["items"][0]["result"]["result"]["bureau"],
+        json!({ "score": 712 }),
+        "{body}"
+    );
+    assert_eq!(
+        body["items"][1]["result"]["result"]["bureau"],
+        json!({ "score": 480 }),
+        "{body}"
+    );
+    assert!(!body.to_string().contains(SECRET));
 
     std::fs::remove_dir_all(root).ok();
 }
