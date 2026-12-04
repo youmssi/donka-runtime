@@ -1,0 +1,17 @@
+# Time-boxed exceptions to the image scan gate. Every entry states why the finding cannot
+# reach this software and when the exception stops applying; on that date the gate fails
+# again, which is the point. Nothing is listed here because it is inconvenient.
+vulnerabilities:
+  - id: CVE-2026-107494
+    statement: >-
+      Unbounded QUIC frame queueing in OpenSSL. libssl3t64 is a package of the
+      gcr.io/distroless/cc-debian13 base layer, not a library this Runtime links: its TLS is
+      rustls, and nothing in the image speaks QUIC. Debian fixes it in 3.5.10-1~deb13u1, and
+      the base is referenced by the moving :nonroot tag, so the next rebuild of that image
+      removes the finding without a change here.
+    expiredAt: 2026-12-18
+  - id: CVE-2026-124709
+    statement: >-
+      Memory leak in OpenSSL QUIC stream handling, in the same unused libssl3t64 package of
+      the same base layer, with the same fixed version and the same remedy.
+    expiredAt: 2026-12-18
