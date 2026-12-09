@@ -15,3 +15,11 @@ vulnerabilities:
       Memory leak in OpenSSL QUIC stream handling, in the same unused libssl3t64 package of
       the same base layer, with the same fixed version and the same remedy.
     expiredAt: 2026-12-18
+  - id: CVE-2026-136270
+    statement: >-
+      glibc does not sanitise OUTPUT_CHARSET, which matters to a process that runs iconv or
+      gconv for a caller who controls its environment. This image has no shell and no package
+      manager, runs one binary as an unprivileged user, and nothing in it reads that variable.
+      Debian fixes it in 2.41-12+deb13u6 and the base is the moving :nonroot tag, so its next
+      rebuild removes the finding without a change here.
+    expiredAt: 2026-12-18
