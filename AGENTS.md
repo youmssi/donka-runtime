@@ -83,6 +83,12 @@ Runtime owns the shared checker; Studio pins its exact public commit. This lets 
 independently of Studio repository access. The Images workflow scans the built OCI index for
 fixable high or critical findings and only then copies it to the registry at the same digest.
 
+A finding that cannot reach this software may be excepted in `.trivyignore.yaml`, read by both
+scans. Every entry carries the reason it cannot reach us and an `expiredAt` date; when that date
+passes the gate fails again, so an exception cannot outlive its justification unnoticed. An
+exception is for a finding in a base-layer package the Runtime does not use, never for one in
+code it ships, and the owner decides each one.
+
 Offline or proxied builds: `TSGO_WASM_FILE=/path/tsgo.wasm.zst` and
 `SWAGGER_UI_DOWNLOAD_URL=file:///path/swagger-ui.zip` avoid the build-time downloads.
 

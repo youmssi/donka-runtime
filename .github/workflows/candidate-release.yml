@@ -43,24 +43,8 @@ jobs:
           IMAGE: ghcr.io/youmssi/donka-runtime
           ACTOR: ${{ github.actor }}
         run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "::error::Candidate release tag already exists; choose a new -rc.N version."
-            exit 1
-          else
-            result=$?
-            [ "$result" -eq 2 ] || exit "$result"
-          fi
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          if docker manifest inspect "$IMAGE:$IMAGE_TAG" >/dev/null 2>"$RUNNER_TEMP/candidate-manifest-error"; then
-            echo "::error::Candidate image tag already exists; choose a new -rc.N version."
-            exit 1
-          elif grep -Eqi 'manifest unknown|no such manifest' "$RUNNER_TEMP/candidate-manifest-error"; then
-            echo "Candidate image tag is not present."
-          else
-            cat "$RUNNER_TEMP/candidate-manifest-error"
-            echo "::error::Could not confirm that the candidate image tag is unused."
-            exit 1
-          fi
+          node scripts/reject-reused-candidate.mjs
       - name: Create the candidate draft release
         env:
           GH_TOKEN: ${{ github.token }}
