@@ -1,0 +1,41 @@
+name: PR description
+
+# Removes tool-generated attribution lines from pull request descriptions, so a
+# description carries only what its author wrote. It changes nothing else.
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+
+permissions: {}
+
+jobs:
+  attribution:
+    name: Remove tool attribution
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Strip attribution lines from the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$REPO/pulls/$NUMBER" --jq '.body // ""' > body.md
+          python3 - <<'PY'
+          import re
+          text = open("body.md", encoding="utf-8").read()
+          pattern = re.compile(
+              r"^\s*(?:🤖\s*)?_?Generated (?:by|with) \[Claude Code\]\([^)]*\)_?\s*$"
+              r"|^\s*https://claude\.ai/code/session_\S+\s*$",
+              re.MULTILINE,
+          )
+          cleaned = pattern.sub("", text)
+          cleaned = re.sub(r"(?:\n\s*---\s*)+\s*$", "", cleaned.rstrip()).rstrip() + "\n"
+          if cleaned.strip() != text.strip():
+              open("cleaned.md", "w", encoding="utf-8").write(cleaned)
+          PY
+          if [ -f cleaned.md ]; then
+            gh api -X PATCH "repos/$REPO/pulls/$NUMBER" -F body=@cleaned.md --silent
+            echo "Attribution removed."
+          fi
