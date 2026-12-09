@@ -5709,9 +5709,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.151"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -8330,7 +8330,7 @@ dependencies = [
 [[package]]
 name = "zen-engine"
 version = "2.1.6"
-source = "git+https://github.com/youmssi/zen?rev=295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15#295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15"
+source = "git+https://github.com/youmssi/zen?rev=f05eed6a9392b081096d8a02ba58001667caa700#f05eed6a9392b081096d8a02ba58001667caa700"
 dependencies = [
  "ahash",
  "anyhow",
@@ -8372,7 +8372,7 @@ dependencies = [
 [[package]]
 name = "zen-expression"
 version = "2.1.6"
-source = "git+https://github.com/youmssi/zen?rev=295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15#295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15"
+source = "git+https://github.com/youmssi/zen?rev=f05eed6a9392b081096d8a02ba58001667caa700#f05eed6a9392b081096d8a02ba58001667caa700"
 dependencies = [
  "ahash",
  "anyhow",
@@ -8402,7 +8402,7 @@ dependencies = [
 [[package]]
 name = "zen-macros"
 version = "2.1.6"
-source = "git+https://github.com/youmssi/zen?rev=295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15#295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15"
+source = "git+https://github.com/youmssi/zen?rev=f05eed6a9392b081096d8a02ba58001667caa700#f05eed6a9392b081096d8a02ba58001667caa700"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -8413,7 +8413,7 @@ dependencies = [
 [[package]]
 name = "zen-tmpl"
 version = "2.1.6"
-source = "git+https://github.com/youmssi/zen?rev=295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15#295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15"
+source = "git+https://github.com/youmssi/zen?rev=f05eed6a9392b081096d8a02ba58001667caa700#f05eed6a9392b081096d8a02ba58001667caa700"
 dependencies = [
  "serde",
  "serde_json",
@@ -8424,7 +8424,7 @@ dependencies = [
 [[package]]
 name = "zen-types"
 version = "2.1.6"
-source = "git+https://github.com/youmssi/zen?rev=295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15#295fdfac546bd01cf4cbbb2b64c5c0e17d7e2a15"
+source = "git+https://github.com/youmssi/zen?rev=f05eed6a9392b081096d8a02ba58001667caa700#f05eed6a9392b081096d8a02ba58001667caa700"
 dependencies = [
  "ahash",
  "hipstr",
