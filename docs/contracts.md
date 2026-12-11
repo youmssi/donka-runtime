@@ -41,6 +41,14 @@ error shape.
 
 Both come from zen-engine 2.1 (DNK-62); before it, `null` in any typed field was refused.
 
+## Questions asked only for some answers
+
+A field can be asked only when an earlier answer calls for it (DNK-102): Studio marks it with
+`x-donka.when` and adds a draft-07 `if`/`then` rule to the contract's root `allOf`. The engine
+applies that rule like any other, so while the condition holds a request without the field is
+refused, naming it (`loan.termMonths`), and otherwise the field may be left out. Nothing needs
+configuring in the Runtime.
+
 ## In the artifact
 
 Studio writes each contract twice: inside the graph's input node, where the engine reads it, and

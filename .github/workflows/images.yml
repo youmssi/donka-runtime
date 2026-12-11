@@ -177,7 +177,9 @@ jobs:
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          cosign sign --yes --key env://COSIGN_PRIVATE_KEY --tlog-upload=false \
+          # cosign 3 signs through a TUF signing config by default, which refuses a key-only
+          # signature kept out of the transparency log: turn it off to sign with the key alone.
+          cosign sign --yes --key env://COSIGN_PRIVATE_KEY --tlog-upload=false --use-signing-config=false \
             --recursive "$IMAGE@$DIGEST"
 
       - name: Verify with the published public key

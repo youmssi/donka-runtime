@@ -35,6 +35,30 @@ fn contract() -> Value {
     })
 }
 
+/// The term is asked, and then required, only of private-sector applicants.
+fn conditional_contract() -> Value {
+    json!({
+        "type": "object",
+        "required": ["employment"],
+        "properties": {
+            "employment": { "type": "string", "enum": ["public", "private"] },
+            "loan": {
+                "type": "object",
+                "properties": {
+                    "termMonths": {
+                        "type": "integer",
+                        "x-donka": { "when": { "field": "employment", "equals": "private" } }
+                    }
+                }
+            }
+        },
+        "allOf": [{
+            "if": { "required": ["employment"], "properties": { "employment": { "const": "private" } } },
+            "then": { "required": ["loan"], "properties": { "loan": { "required": ["termMonths"] } } }
+        }]
+    })
+}
+
 fn project(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("donka-contract-{}-{name}", std::process::id()));
     let credit = root.join("credit");
@@ -59,6 +83,22 @@ fn project(name: &str) -> PathBuf {
                 { "id": "e1", "type": "edge", "sourceId": "in", "targetId": "limit" },
                 { "id": "e2", "type": "edge", "sourceId": "limit", "targetId": "out" }
             ]
+        }),
+    );
+    // A question asked only for some answers (DNK-102), as Studio writes it.
+    write(
+        &credit,
+        "term.json",
+        &json!({
+            "contentType": "graph",
+            "nodes": [
+                {
+                    "id": "in", "name": "Request", "type": "inputNode", "position": { "x": 0, "y": 0 },
+                    "content": { "schema": conditional_contract().to_string() }
+                },
+                { "id": "out", "name": "Response", "type": "outputNode", "position": { "x": 0, "y": 0 } }
+            ],
+            "edges": [{ "id": "e1", "type": "edge", "sourceId": "in", "targetId": "out" }]
         }),
     );
     // A decision without a contract that fails for another reason: its sub-decision is missing.
@@ -199,4 +239,26 @@ async fn other_failures_name_no_field() {
     let (status, body) = evaluate_key(&router, "broken.json", json!({ "anything": 1 })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     assert!(body.get("contract").is_none(), "{body}");
+}
+
+/// A conditional question (DNK-102) is required only while its condition holds.
+#[tokio::test]
+async fn a_conditional_question_is_required_only_when_its_condition_holds() {
+    let router = router("conditional").await;
+    let (status, body) = evaluate_key(
+        &router,
+        "term.json",
+        json!({ "employment": "private", "loan": {} }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["contract"]["field"], "loan.termMonths", "{body}");
+
+    for context in [
+        json!({ "employment": "private", "loan": { "termMonths": 24 } }),
+        json!({ "employment": "public" }),
+    ] {
+        let (status, body) = evaluate_key(&router, "term.json", context.clone()).await;
+        assert_eq!(status, StatusCode::OK, "{context}: {body}");
+    }
 }
