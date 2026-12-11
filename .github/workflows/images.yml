@@ -179,8 +179,10 @@ jobs:
         run: |
           # cosign 3 signs through a TUF signing config by default, which refuses a key-only
           # signature kept out of the transparency log: turn it off to sign with the key alone.
+          # It also stores signatures as referring bundles by default, which donka-admin upgrade,
+          # Studio's offline bundle and cosign 2 do not read: keep the `sha256-<digest>.sig` tag.
           cosign sign --yes --key env://COSIGN_PRIVATE_KEY --tlog-upload=false --use-signing-config=false \
-            --recursive "$IMAGE@$DIGEST"
+            --new-bundle-format=false --recursive "$IMAGE@$DIGEST"
 
       - name: Verify with the published public key
         if: steps.key.outputs.present == 'true'
@@ -189,6 +191,9 @@ jobs:
         run: |
           test -f cosign.pub || { echo "::error::cosign.pub is missing from the repository"; exit 1; }
           cosign verify --key cosign.pub --insecure-ignore-tlog "$IMAGE@$DIGEST" > /dev/null
+          # The signature tag every consumer reads must exist, not only a referring bundle.
+          skopeo inspect --raw --authfile "${DOCKER_CONFIG:-$HOME/.docker}/config.json" \
+            "docker://$IMAGE:${DIGEST/:/-}.sig" > /dev/null
 
       - name: Summary
         env:
