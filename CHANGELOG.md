@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.1](https://github.com/youmssi/donka-runtime/compare/v1.29.0...v1.29.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ci:** sign images with the key alone under cosign 3 ([#53](https://github.com/youmssi/donka-runtime/issues/53)) ([4da1972](https://github.com/youmssi/donka-runtime/commit/4da1972d487acdfad9124b4f888d6e34f9f7c753))
+
 ## [1.29.0](https://github.com/youmssi/donka-runtime/compare/v1.28.1...v1.29.0) (2026-12-09)
 
 

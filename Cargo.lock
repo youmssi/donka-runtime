@@ -2073,7 +2073,7 @@ dependencies = [
 
 [[package]]
 name = "donka-connectors"
-version = "1.29.0"
+version = "1.29.1"
 dependencies = [
  "axum",
  "hyper-util",
@@ -2092,7 +2092,7 @@ dependencies = [
 
 [[package]]
 name = "donka-runtime"
-version = "1.29.0"
+version = "1.29.1"
 dependencies = [
  "anyhow",
  "async-trait",
