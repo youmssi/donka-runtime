@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.2](https://github.com/youmssi/donka-runtime/compare/v1.29.1...v1.29.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ci:** keep the signature tag donka-admin and the offline bundle read ([#57](https://github.com/youmssi/donka-runtime/issues/57)) ([a5c11c0](https://github.com/youmssi/donka-runtime/commit/a5c11c0c58454d1e7d8ae48001c2a632cf54a23a))
+
 ## [1.29.1](https://github.com/youmssi/donka-runtime/compare/v1.29.0...v1.29.1) (2026-12-11)
 
 
