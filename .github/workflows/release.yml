@@ -6,7 +6,8 @@ name: Release
 # 2. On every push to main, release-please keeps one release PR open with the next
 #    version and the CHANGELOG entry.
 # 3. Merging the release PR tags vX.Y.Z and creates the GitHub release; this workflow
-#    then opens a back-merge PR main -> develop (merge commit) so the bump reaches develop.
+#    then opens a back-merge PR main -> develop, which back-merge.yml merges (merge commit)
+#    once CI passes on it, so the bump reaches develop.
 #
 # 4. The release's image is then published and signed (images.yml, DNK-64).
 #
@@ -48,7 +49,7 @@ jobs:
         run: |
           gh pr create --repo "$GITHUB_REPOSITORY" --base develop --head main \
             --title "chore: bring release $TAG back into develop" \
-            --body "Merge with a **merge commit** (not squash) so develop and main share the release commit."
+            --body "Merged automatically with a merge commit once CI passes (back-merge.yml), so develop and main share the release commit."
 
   images:
     needs: release-please
