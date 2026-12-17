@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.3](https://github.com/youmssi/donka-runtime/compare/v1.29.2...v1.29.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** update ecdsa to 0.17.1 for RUSTSEC-2026-0675 ([#63](https://github.com/youmssi/donka-runtime/issues/63)) ([d64415d](https://github.com/youmssi/donka-runtime/commit/d64415db21f3e66a19dcee5fd9b9d981591b8656))
+
 ## [1.29.2](https://github.com/youmssi/donka-runtime/compare/v1.29.1...v1.29.2) (2026-12-11)
 
 
