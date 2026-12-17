@@ -1,0 +1,44 @@
+name: Back-merge
+
+# Merges the release back-merge PR (main -> develop, opened by the Release workflow) as soon as
+# CI passes on it, with a merge commit so develop and main share the release commit.
+# Only that PR is merged: its head is this repository's main and its base is develop, and the
+# merged commit is the one CI checked.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: back-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge the back-merge PR
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=develop&head=${GITHUB_REPOSITORY_OWNER}:main" \
+            --jq "map(select(.head.sha == \"$HEAD_SHA\")) | .[0].number // empty")
+          if [ -z "$pr" ]; then
+            echo "No open back-merge PR at $HEAD_SHA."
+            exit 0
+          fi
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
+            -f merge_method=merge -f sha="$HEAD_SHA" --jq .message
