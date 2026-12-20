@@ -231,7 +231,7 @@ async fn every_evaluation_reaches_the_decision_log() {
     assert_eq!(answer.status, StatusCode::BAD_REQUEST);
     let logged = record(&received, &answer.decision_id.expect("X-Decision-Id")).await;
     assert_eq!(logged["status"], json!("failed"));
-    assert_eq!(logged["error"], answer.body);
+    assert_same_error(&logged["error"], &answer.body);
     assert!(logged.get("output").is_none());
 
     // A node error is logged with the trace up to the failing node; error
@@ -250,7 +250,7 @@ async fn every_evaluation_reaches_the_decision_log() {
         assert_eq!(answer.status, StatusCode::BAD_REQUEST, "{uri}");
         let logged = record(&received, &answer.decision_id.expect("X-Decision-Id")).await;
         assert_eq!(logged["status"], json!("failed"));
-        assert_eq!(logged["error"], answer.body, "{uri}");
+        assert_same_error(&logged["error"], &answer.body);
         assert_eq!(
             logged["trace"]["in"]["output"],
             json!({ "amount": 1 }),
@@ -317,4 +317,21 @@ async fn every_evaluation_reaches_the_decision_log() {
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert_eq!(received.lock().unwrap().len(), 7);
     std::fs::remove_dir_all(root).ok();
+}
+
+/// The record holds the error the caller received; the answer also carries the request
+/// reference and, where the error had none, a readable message (the service standard, DNK-116).
+fn assert_same_error(logged: &Value, answered: &Value) {
+    let (Some(logged), Some(answered)) = (logged.as_object(), answered.as_object()) else {
+        panic!("errors are objects: {logged} and {answered}");
+    };
+    for (key, value) in logged {
+        assert_eq!(answered.get(key), Some(value), "{key} differs");
+    }
+    for key in answered.keys().filter(|key| !logged.contains_key(*key)) {
+        assert!(
+            key == "requestId" || key == "message",
+            "the answer adds only the reference and a message, not {key}"
+        );
+    }
 }

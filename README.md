@@ -89,10 +89,17 @@ curl -s -X POST localhost:8080/api/projects/credit-pme/evaluate/eligibility \
 | `POST /api/rules/{project}/evaluate/{path}`   | Evaluate a rule by path                       |
 | `GET /api/rules/{project}`                    | OpenAPI document of the project's rules       |
 | `GET /api/projects/{project}/entrypoints`     | The decisions a project exposes               |
-| `GET /api/health`, `GET /api/version`         | Health and version                            |
+| `GET /health`, `GET /ready`, `GET /version`   | Liveness, readiness and version (all Donka services answer these) |
+| `GET /api/health`, `GET /api/version`         | Health and version, as before                 |
 | `GET /api/docs`                               | Interactive API documentation                 |
 
 Every storage provider, token rule and setting is in [docs/configuration.md](docs/configuration.md).
+
+Every answer carries an `X-Request-Id` header: the caller's when it is letters, digits, `-` and
+`_` (64 at most), a new one otherwise. Error bodies keep their `code` and also carry `message`
+and `requestId`, and each request writes one JSON log line with its route, status, duration,
+request reference and decision id. This follows the service standard shared by Studio,
+Fieldkit and the CLI.
 
 ## Documentation
 
