@@ -139,10 +139,15 @@ async fn a_token_past_its_limit_gets_429_with_retry_after() {
     // The /rules surface answers in its own error shape.
     let refused = call(&router, "POST", RULES, Some(TOKEN)).await;
     assert_eq!(refused.status, StatusCode::TOO_MANY_REQUESTS);
-    assert_eq!(
-        refused.body,
-        json!({ "code": "rateLimit.exceeded", "retryAfter": 30 })
+    assert_eq!(refused.body["code"], json!("rateLimit.exceeded"));
+    assert_eq!(refused.body["retryAfter"], json!(30));
+    // The common standard (DNK-116) adds the request's reference and a message.
+    assert!(
+        refused.body["requestId"]
+            .as_str()
+            .is_some_and(|id| !id.is_empty())
     );
+    assert!(refused.body["message"].is_string());
     // Reading the project's rules counts too.
     assert_eq!(
         call(&router, "GET", "/api/rules/credit", Some(TOKEN))
