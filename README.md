@@ -8,6 +8,8 @@
 
 <p align="center">
     <a href="https://github.com/youmssi/donka-runtime/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/youmssi/donka-runtime/ci.yml?branch=develop&label=CI" alt="CI"/></a>
+    <a href="https://github.com/youmssi/donka-runtime/releases/latest"><img src="https://img.shields.io/github/v/release/youmssi/donka-runtime?label=release" alt="Latest release"/></a>
+    <a href="https://scorecard.dev/viewer/?uri=github.com/youmssi/donka-runtime"><img src="https://api.securityscorecards.dev/projects/github.com/youmssi/donka-runtime/badge" alt="OpenSSF Scorecard"/></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/youmssi/donka-runtime" alt="License"/></a>
     <img src="https://img.shields.io/badge/rust-stable-b7410e?logo=rust&logoColor=white" alt="Rust stable"/>
     <img src="https://img.shields.io/badge/zen--engine-2.1.6-1d4f91" alt="zen-engine 2.1.6"/>
@@ -16,13 +18,15 @@
 </p>
 
 <p align="center">
+    <a href="https://github.com/youmssi/donka-docs">Documentation</a> ·
     <a href="docs/configuration.md">Configuration</a> ·
     <a href="docs/connectors.md">Connectors</a> ·
     <a href="docs/decision-log.md">Decision log</a> ·
     <a href="docs/contracts.md">Input contracts</a> ·
     <a href="docs/effective-dates.md">Effective dates</a> ·
     <a href="docs/rules-openapi.md">Rules OpenAPI</a> ·
-    <a href="CONTRIBUTING.md">Contributing</a>
+    <a href="CONTRIBUTING.md">Contributing</a> ·
+    <a href="SECURITY.md">Security</a>
 </p>
 
 ## Introduction
@@ -113,6 +117,11 @@ Fieldkit and the CLI.
 | [docs/rules-openapi.md](docs/rules-openapi.md) | Rules OpenAPI, TypeScript type resolution, build caching        |
 | [Artifact format](https://github.com/youmssi/donka/blob/develop/docs/artifact-format.md) | What Studio publishes (`.config/project.json`) |
 | [DONKA.md](DONKA.md)                           | What this fork changes from upstream                            |
+| [SECURITY.md](SECURITY.md)                     | How to report a vulnerability privately                         |
+
+The product documentation, for the teams that integrate and run Donka (installation, the decision
+API, connectors and core banking, operations, security answers), is built for each release from
+these pages in [donka-docs](https://github.com/youmssi/donka-docs).
 
 ## Contributing
 
@@ -123,6 +132,7 @@ Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first. Storie
 ```bash
 cargo fmt --all --check
 cargo clippy --all-targets
+node scripts/check-links.mjs  # every relative link and heading of the Markdown pages
 cargo test                    # tests/it needs Docker (MinIO, Azurite)
 cargo test -p donka-connectors
 ```
