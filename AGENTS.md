@@ -75,6 +75,7 @@ node scripts/check-rust-coverage.mjs coverage/rust.json scripts/rust-coverage.js
 cargo audit
 cargo clippy -p donka-connectors --all-targets --locked -- -D warnings  # Studio's mock-only build
 cargo test -p donka-connectors --locked
+node scripts/check-links.mjs           # relative links and headings of the Markdown pages
 ```
 
 The coverage policy requires 70% independently for each named business file/module. Unit

@@ -1,0 +1,32 @@
+name: Links
+
+# Every relative link and heading anchor of the Markdown pages, on each change; the outside links
+# once a week, so a site that is down never blocks a pull request.
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node --test scripts/check-links.test.mjs
+      - name: Relative links and headings
+        run: node scripts/check-links.mjs
+      - name: Outside links
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: node scripts/check-links.mjs --external
