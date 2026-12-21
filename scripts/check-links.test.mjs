@@ -9,12 +9,15 @@ import { anchors, checkFile, slug, targets } from './check-links.mjs';
 test('anchors follow GitHub, repeated headings numbered, explicit ids kept', () => {
   assert.equal(slug('Quick start: two commands'), 'quick-start-two-commands');
   assert.equal(slug('Démarrage rapide'), 'démarrage-rapide');
-  const found = anchors('# Donka\n## Install\n## Install\n### `donka pull`\n<a id="top"></a>\n```\n# not a heading\n```\n');
+  const found = anchors(
+    '# Donka\n## Install\n## Install\n### `donka pull`\n<a id="top"></a>\n```\n# not a heading\n```\n',
+  );
   assert.deepEqual([...found].sort(), ['donka', 'donka-pull', 'install', 'install-1', 'top']);
 });
 
 test('links come from inline links, references and HTML, not from code', () => {
-  const text = '[a](docs/a.md) ![b](img.png "t") [c][r]\n[r]: <docs/c.md>\n<a href="x.md">x</a>\n`[no](no.md)`\n```\n[no](no.md)\n```\n';
+  const text =
+    '[a](docs/a.md) ![b](img.png "t") [c][r]\n[r]: <docs/c.md>\n<a href="x.md">x</a>\n`[no](no.md)`\n```\n[no](no.md)\n```\n';
   assert.deepEqual(targets(text), ['docs/a.md', 'img.png', 'docs/c.md', 'x.md']);
 });
 

@@ -6,8 +6,11 @@
 //
 //   node scripts/check-links.mjs [--external] [files...]
 import { execFileSync } from 'node:child_process';
+import console from 'node:console';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 /** GitHub's anchor for a heading: lower case, punctuation dropped, spaces to hyphens. */
@@ -48,7 +51,7 @@ export function anchors(text) {
 export function targets(text) {
   const body = prose(text);
   const links = [];
-  for (const match of body.matchAll(/!?\[(?:[^\]\[]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+["'(][^)]*)?\)/g))
+  for (const match of body.matchAll(/!?\[(?:[^\][]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+["'(][^)]*)?\)/g))
     links.push(match[1]);
   for (const match of body.matchAll(/^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/gm)) links.push(match[1]);
   for (const match of body.matchAll(/\s(?:href|src)="([^"]+)"/g)) links.push(match[1]);
@@ -65,7 +68,8 @@ export function checkFile(root, file, read = (p) => readFileSync(p, 'utf8')) {
     if (EXTERNAL.test(link) || link.startsWith('//')) continue;
     const [rawPath, fragment] = link.split('#', 2);
     const target = decodeURIComponent(rawPath.split('?')[0]);
-    const resolved = target === '' ? file : target.startsWith('/') ? target.slice(1) : path.join(path.dirname(file), target);
+    const resolved =
+      target === '' ? file : target.startsWith('/') ? target.slice(1) : path.join(path.dirname(file), target);
     const full = path.join(root, resolved);
     if (target !== '' && !existsSync(full)) {
       problems.push(`${file}: ${link} does not exist`);
@@ -92,7 +96,11 @@ function ignored(root) {
 async function status(url) {
   for (const method of ['HEAD', 'GET']) {
     try {
-      const response = await fetch(url, { method, redirect: 'follow', signal: AbortSignal.timeout(20_000) });
+      const response = await globalThis.fetch(url, {
+        method,
+        redirect: 'follow',
+        signal: globalThis.AbortSignal.timeout(20_000),
+      });
       if (response.status < 400 || response.status === 429 || method === 'GET') return response.status;
     } catch {
       if (method === 'GET') return 0;
@@ -107,16 +115,20 @@ async function checkExternal(files, root) {
   // Changelogs are generated and keep the history's links as they were.
   for (const file of files.filter((f) => !/(^|\/)CHANGELOG\.md$/i.test(f)))
     for (const link of targets(readFileSync(path.join(root, file), 'utf8')))
-      if (/^https?:\/\//.test(link) && !/^https?:\/\/(localhost|127\.|0\.0\.0\.0|[a-z0-9.-]*\.(example|invalid|test|local)\b)/i.test(link))
+      if (
+        /^https?:\/\//.test(link) &&
+        !/^https?:\/\/(localhost|127\.|0\.0\.0\.0|[a-z0-9.-]*\.(example|invalid|test|local)\b)/i.test(link)
+      )
         if (!skip.some((pattern) => pattern.test(link))) urls.set(link.split('#')[0], file);
   const problems = [];
   for (const [url, file] of urls) {
     let answer = await status(url);
     if (answer === 0 || answer >= 500) {
-      await new Promise((resolve) => setTimeout(resolve, 5000));
+      await sleep(5000);
       answer = await status(url);
     }
-    if (answer === 0 || (answer >= 400 && answer !== 429)) problems.push(`${file}: ${url} answered ${answer || 'nothing'}`);
+    if (answer === 0 || (answer >= 400 && answer !== 429))
+      problems.push(`${file}: ${url} answered ${answer || 'nothing'}`);
   }
   return problems;
 }
