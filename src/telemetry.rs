@@ -63,10 +63,15 @@ fn default_filter() -> EnvFilter {
     EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"))
 }
 
-pub fn setup(otlp_enabled: bool) -> anyhow::Result<()> {
-    let fmt_only = !otlp_enabled;
-
-    let fmt_layer = tracing_subscriber::fmt::layer()
+/// The log lines (DNK-116): one JSON object per line, with `timestamp`, `level` and the event's
+/// fields at the top level, and the request's span (its `requestId`) under `span` when
+/// `with_span`. Written to `writer`: standard output in the service, a buffer in tests.
+pub fn json_layer<S, W>(writer: W, with_span: bool) -> impl Layer<S>
+where
+    S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
+    W: for<'w> tracing_subscriber::fmt::MakeWriter<'w> + Send + Sync + 'static,
+{
+    tracing_subscriber::fmt::layer()
         .json()
         .flatten_event(true)
         .with_timer(tracing_subscriber::fmt::time::UtcTime::rfc_3339())
@@ -74,10 +79,16 @@ pub fn setup(otlp_enabled: bool) -> anyhow::Result<()> {
         .with_file(true)
         .with_line_number(true)
         .with_level(true)
-        .with_current_span(fmt_only)
+        .with_current_span(with_span)
         .with_span_list(false)
         .with_target(false)
-        .with_filter(default_filter());
+        .with_writer(writer)
+}
+
+pub fn setup(otlp_enabled: bool) -> anyhow::Result<()> {
+    let fmt_only = !otlp_enabled;
+
+    let fmt_layer = json_layer(std::io::stdout, fmt_only).with_filter(default_filter());
     if !otlp_enabled {
         tracing_subscriber::registry().with(fmt_layer).init();
         return Ok(());
