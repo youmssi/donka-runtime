@@ -59,7 +59,8 @@ pub async fn create_app(agent: Agent, config: EnvironmentConfig) -> Router<()> {
         .layer(Extension(config.batch_evaluation.clone()))
         .layer(Extension(local_pool))
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
-        .layer(map_response(map_json_charset));
+        .layer(map_response(map_json_charset))
+        .layer(from_fn(crate::request_id::middleware));
     if config.otel_enabled {
         set_text_map_propagator(TraceContextPropagator::new());
         app = app
@@ -84,6 +85,9 @@ fn api_router() -> (Router, utoipa::openapi::OpenApi) {
         .routes(routes!(routes::decision_points::decision_points))
         .routes(routes!(routes::infra::version))
         .routes(routes!(routes::infra::health))
+        .routes(routes!(routes::infra::live))
+        .routes(routes!(routes::infra::ready))
+        .routes(routes!(routes::infra::service_version))
         .split_for_parts()
 }
 

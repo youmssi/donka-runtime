@@ -10,6 +10,7 @@ mod engine_ext;
 mod immutable_loader;
 mod provider;
 mod rate_limit;
+pub mod request_id;
 mod routes;
 mod rules_spec;
 mod schema;
