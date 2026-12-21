@@ -85,13 +85,32 @@ where
         .with_writer(writer)
 }
 
-pub fn setup(otlp_enabled: bool) -> anyhow::Result<()> {
+/// Keeps the log writer's thread alive: dropping it writes out the lines still buffered, so the
+/// service holds it until it stops.
+#[must_use = "the buffered log lines are written out when this is dropped"]
+pub struct Logs {
+    _guard: tracing_appender::non_blocking::WorkerGuard,
+}
+
+/// Lines waiting to be written before new ones are dropped (and counted by the writer) rather
+/// than slowing the requests that log them.
+const BUFFERED_LINES: usize = 128_000;
+
+pub fn setup(otlp_enabled: bool) -> anyhow::Result<Logs> {
     let fmt_only = !otlp_enabled;
 
-    let fmt_layer = json_layer(std::io::stdout, fmt_only).with_filter(default_filter());
+    // Each request writes a line (DNK-116): a background thread writes them to standard output,
+    // so a decision never waits on the write.
+    let (writer, guard) = tracing_appender::non_blocking::NonBlockingBuilder::default()
+        .lossy(true)
+        .buffered_lines_limit(BUFFERED_LINES)
+        .thread_name("donka-logs")
+        .finish(std::io::stdout());
+    let logs = Logs { _guard: guard };
+    let fmt_layer = json_layer(writer, fmt_only).with_filter(default_filter());
     if !otlp_enabled {
         tracing_subscriber::registry().with(fmt_layer).init();
-        return Ok(());
+        return Ok(logs);
     }
 
     let logger_provider = logger()?;
@@ -116,5 +135,5 @@ pub fn setup(otlp_enabled: bool) -> anyhow::Result<()> {
         .with(metrics_layer)
         .init();
 
-    Ok(())
+    Ok(logs)
 }
