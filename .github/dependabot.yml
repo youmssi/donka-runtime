@@ -3,6 +3,8 @@ updates:
   # Keeps the pinned action SHAs (DNK-73) fresh: one grouped pull request a week.
   - package-ecosystem: "github-actions"
     directory: "/"
+    # Work goes to develop and reaches main with a release.
+    target-branch: "develop"
     schedule:
       interval: "weekly"
     groups:
