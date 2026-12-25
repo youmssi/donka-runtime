@@ -1,0 +1,19 @@
+name: Feature request
+description: Something Donka Runtime should do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: Who needs it, and what they cannot do today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would solve it
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do instead today
