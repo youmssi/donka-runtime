@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.30.0](https://github.com/youmssi/donka-runtime/compare/v1.29.3...v1.30.0) (2026-12-25)
+
+
+### Features
+
+* health, readiness and version routes, request references and complete error bodies ([#67](https://github.com/youmssi/donka-runtime/issues/67)) ([faad8ec](https://github.com/youmssi/donka-runtime/commit/faad8ec21b77653ccb8fac38decae2951f078303))
+
+
+### Bug Fixes
+
+* **deps:** run rule JavaScript on a patched QuickJS (RUSTSEC-2026-0709) ([#72](https://github.com/youmssi/donka-runtime/issues/72)) ([faad8ec](https://github.com/youmssi/donka-runtime/commit/faad8ec21b77653ccb8fac38decae2951f078303))
+* write the log lines from a background thread ([#70](https://github.com/youmssi/donka-runtime/issues/70)) ([faad8ec](https://github.com/youmssi/donka-runtime/commit/faad8ec21b77653ccb8fac38decae2951f078303))
+
 ## [1.29.3](https://github.com/youmssi/donka-runtime/compare/v1.29.2...v1.29.3) (2026-12-17)
 
 
