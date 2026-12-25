@@ -184,8 +184,13 @@ pub async fn rules_evaluate(
                     })
                 })
         })
-        .await
-        .expect("Thread failed to join");
+        .await;
+    let result = crate::panic::joined(result, || {
+        Err((
+            RulesApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "evaluate.failed"),
+            None,
+        ))
+    });
 
     let mut body = match result {
         Ok(body) => body,
@@ -275,7 +280,10 @@ pub async fn rules_openapi(
                 }))
             })
             .await
-            .expect("Thread failed to join");
+            .map_err(|error| {
+                tracing::error!(error = %error, "The rules document stopped unexpectedly");
+                RulesApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "spec.failed")
+            })?;
 
             project_data.rules_spec.get_or_init(|| built).clone()
         }

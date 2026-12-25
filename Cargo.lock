@@ -2108,7 +2108,6 @@ dependencies = [
  "aws-config",
  "aws-sdk-s3",
  "axum",
- "axum-macros",
  "axum-server",
  "axum-tracing-opentelemetry",
  "azure_core",
@@ -2128,14 +2127,12 @@ dependencies = [
  "opentelemetry",
  "opentelemetry-appender-tracing",
  "opentelemetry-otlp",
- "opentelemetry-semantic-conventions",
  "opentelemetry_sdk",
  "reqwest 0.12.28",
  "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "strum 0.28.0",
  "strum_macros 0.28.0",
  "testcontainers",
  "thiserror 2.0.20",
@@ -2152,7 +2149,6 @@ dependencies = [
  "utoipa 5.5.0",
  "utoipa-axum",
  "utoipa-swagger-ui",
- "utoipa-swagger-ui-vendored",
  "uuid",
  "walkdir",
  "zen-engine",
@@ -7368,12 +7364,6 @@ dependencies = [
  "utoipa 6.0.0",
  "zip",
 ]
-
-[[package]]
-name = "utoipa-swagger-ui-vendored"
-version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2eebbbfe4093922c2b6734d7c679ebfebd704a0d7e56dfcb0d05818ce28977d"
 
 [[package]]
 name = "uuid"

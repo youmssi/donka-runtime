@@ -14,6 +14,7 @@
     "src/schema.rs",
     "src/secret_files.rs",
     "src/spec_derive.rs",
-    "src/util"
+    "src/util",
+    "src/panic.rs"
   ]
 }

@@ -103,7 +103,9 @@ Every answer carries an `X-Request-Id` header: the caller's when it is letters, 
 `_` (64 at most), a new one otherwise. Error bodies keep their `code` and also carry `message`
 and `requestId`, and each request writes one JSON log line with its route, status, duration,
 request reference and decision id. This follows the service standard shared by Studio,
-Fieldkit and the CLI.
+Fieldkit and the CLI. A request that stops unexpectedly still gets an answer: `500` with the code
+`evaluate.failed` for an evaluation, which the decision log records, or `internal` for anything
+else, never a closed connection.
 
 ## Documentation
 
