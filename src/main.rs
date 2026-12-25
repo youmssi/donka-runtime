@@ -31,7 +31,8 @@ async fn main() {
         .try_deserialize()
         .expect("Invalid environment variables");
 
-    telemetry::setup(cfg.otel_enabled).ok();
+    // Held until the service stops, so the last log lines are written out.
+    let _logs = telemetry::setup(cfg.otel_enabled).ok();
 
     let rustls_config = match &cfg.http_ssl {
         None => None,

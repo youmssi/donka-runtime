@@ -48,6 +48,7 @@ tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.7", features = ["fs", "trace", "compression-full", "cors"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3.20", features = ["env-filter", "time", "json"] }
+tracing-appender = "0.2"
 rustls = { version = "0.23", features = ["aws-lc-rs"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
@@ -108,8 +109,8 @@ codegen-units = 1
 [patch.crates-io]
 # DNK-49: the 2.1.6 engine source with the patched ZIP reader; DNK-83: the switch that keeps
 # function nodes off the network. Keep both server pins identical.
-zen-engine = { git = "https://github.com/youmssi/zen", rev = "5695e1d34227751db9294b8d22eb8aa583fd0649" }
-zen-expression = { git = "https://github.com/youmssi/zen", rev = "5695e1d34227751db9294b8d22eb8aa583fd0649" }
-zen-tmpl = { git = "https://github.com/youmssi/zen", rev = "5695e1d34227751db9294b8d22eb8aa583fd0649" }
+zen-engine = { git = "https://github.com/youmssi/zen", rev = "e0998e1314e7523c71bf77ce835200fc9b5e6c55" }
+zen-expression = { git = "https://github.com/youmssi/zen", rev = "e0998e1314e7523c71bf77ce835200fc9b5e6c55" }
+zen-tmpl = { git = "https://github.com/youmssi/zen", rev = "e0998e1314e7523c71bf77ce835200fc9b5e6c55" }
 # Same tsgo module and public interface, with patched Wasmtime and WASI.
 tsgo-wasm = { git = "https://github.com/youmssi/tsgo-wasm", rev = "6e49d383b4cd702f99f9098dda5df30a6df4451b" }

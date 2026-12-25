@@ -169,7 +169,7 @@ RATE_LIMIT__WINDOW=60000     # the window, in milliseconds (default one minute)
 ```
 
 - **What counts**: every call under `/api/projects/{project}/…` and `/api/rules/{project}…` made
-  with a token the project accepts. `/api/health`, `/api/version` and the API docs never count.
+  with a token the project accepts. `/health`, `/ready`, `/version`, `/api/health`, `/api/version` and the API docs never count.
 - **Per token**: each token has its own allowance; a project that accepts calls without a token
   shares one allowance among them. A wrong token gets its usual `401` and uses nothing.
 - **Bursts**: a whole window's allowance may arrive at once; after that, requests come back
