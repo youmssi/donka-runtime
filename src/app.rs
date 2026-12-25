@@ -13,6 +13,7 @@ use opentelemetry_sdk::propagation::TraceContextPropagator;
 use std::sync::Arc;
 use std::thread::available_parallelism;
 use tokio_util::task::LocalPoolHandle;
+use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::cors::CorsLayer;
 use utoipa::openapi::{ContactBuilder, InfoBuilder};
 use utoipa_axum::router::OpenApiRouter;
@@ -60,6 +61,7 @@ pub async fn create_app(agent: Agent, config: EnvironmentConfig) -> Router<()> {
         .layer(Extension(local_pool))
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
         .layer(map_response(map_json_charset))
+        .layer(CatchPanicLayer::custom(crate::panic::response))
         .layer(from_fn(crate::request_id::middleware));
     if config.otel_enabled {
         set_text_map_propagator(TraceContextPropagator::new());

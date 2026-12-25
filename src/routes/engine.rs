@@ -165,8 +165,14 @@ pub async fn evaluate(
                     )
                 })
         })
-        .await
-        .expect("Thread failed to join");
+        .await;
+    let Some(result) = crate::panic::joined(result.map(Some), || None) else {
+        let error = EvaluateError::Anyhow((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            anyhow!("The evaluation stopped unexpectedly"),
+        ));
+        return Ok(failed(logged, error, None));
+    };
     let result = match result {
         Ok(result) => result,
         Err((error, trace, violation)) => {
@@ -313,8 +319,23 @@ pub async fn evaluate_batch(
                         )
                     })
             })
-            .await
-            .expect("Thread failed to join");
+            .await;
+        let evaluated = crate::panic::joined(evaluated.map(Some), || None);
+        let Some(evaluated) = evaluated else {
+            let body = serde_json::json!({"message": "The evaluation stopped unexpectedly"});
+            let decision_id = logged.map(|entry| {
+                let (_, value) = entry.failed(&body, None);
+                value.to_str().unwrap_or_default().to_owned()
+            });
+            items.push(BatchEvaluateItem {
+                index,
+                status: 500,
+                result: None,
+                error: Some(body),
+                decision_id,
+            });
+            continue;
+        };
         match evaluated {
             Ok(Ok(mut value)) => {
                 let decision_id = logged.map(|entry| {
