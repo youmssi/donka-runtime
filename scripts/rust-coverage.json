@@ -19,7 +19,11 @@
     "src/artifact_signature.rs",
     "src/config.rs",
     "src/connectors.rs",
-    "src/provider",
+    "src/provider/mod.rs",
+    "src/provider/azure_storage.rs",
+    "src/provider/filesystem.rs",
+    "src/provider/s3.rs",
+    "src/provider/zip.rs",
     "src/request_id.rs",
     "src/routes",
     "src/tsgo.rs"
