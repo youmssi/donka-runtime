@@ -82,8 +82,8 @@ The coverage policy requires 70% independently for each named business file/modu
 tests live in companion `tests.rs` files so their own lines cannot inflate the percentage.
 The routes, the storage providers, the configuration and the app's router are measured too;
 only `main.rs` (start-up) and `telemetry.rs` (the exporter's wiring) are left out. Each storage
-provider is measured on its own, except GCS, which has no test yet: it needs a storage emulator
-in CI.
+provider is measured on its own, against its emulator in the integration tests (MinIO, Azurite
+and fake-gcs-server).
 Runtime owns the shared checker; Studio pins its exact public commit. This lets Runtime CI run
 independently of Studio repository access. The Images workflow scans the built OCI index for
 fixable high or critical findings and only then copies it to the registry at the same digest.

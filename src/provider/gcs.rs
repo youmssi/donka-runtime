@@ -40,7 +40,12 @@ impl GcsProvider {
         config: &GcsProviderConfig,
         global_config: Arc<GlobalAgentConfig>,
     ) -> anyhow::Result<Self> {
-        let client_config = match &config.base64_contents {
+        let endpoint = config
+            .endpoint
+            .as_deref()
+            .map(str::trim)
+            .filter(|endpoint| !endpoint.is_empty());
+        let mut client_config = match &config.base64_contents {
             Some(base64_contents) => {
                 let credentials_contents = BASE64_STANDARD
                     .decode(base64_contents)
@@ -55,11 +60,17 @@ impl GcsProvider {
                     .await
                     .context("Invalid credentials")?
             }
+            // An emulator takes unsigned requests.
+            None if endpoint.is_some() => ClientConfig::default().anonymous(),
             None => ClientConfig::default()
                 .with_auth()
                 .await
                 .context("Invalid credentials")?,
         };
+
+        if let Some(endpoint) = endpoint {
+            client_config.storage_endpoint = endpoint.trim_end_matches('/').to_owned();
+        }
 
         Ok(GcsProvider {
             client: Arc::new(Client::new(client_config)),

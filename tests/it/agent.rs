@@ -1,10 +1,11 @@
 use crate::support::azurite::AzuriteContainer;
+use crate::support::gcs::FakeGcsContainer;
 use crate::support::minio::MinioContainer;
 use crate::support::path::ValidateProject;
 use agent::app;
 use agent::config::{
-    AzureStorageProviderConfig, EnvironmentConfig, ProviderConfig, S3ProviderConfig,
-    ZipProviderConfig,
+    AzureStorageProviderConfig, EnvironmentConfig, GcsProviderConfig, ProviderConfig,
+    S3ProviderConfig, ZipProviderConfig,
 };
 use std::env;
 
@@ -131,6 +132,44 @@ async fn azure_agent() {
             account_name: None,
             container: azurite.container_name.clone(),
             prefix: None,
+        }),
+        ..Default::default()
+    };
+
+    let agent = app::create_agent(config, Default::default()).await;
+
+    assert!(
+        agent.project("sample-project").is_some(),
+        "sample-project was not found"
+    );
+    assert!(
+        agent.project("SampleProject").is_some(),
+        "SampleProject was not found"
+    );
+
+    assert!(
+        agent.project("nested/nested-project").is_none(),
+        "nested-project was found"
+    );
+
+    let sample_project = agent
+        .project("sample-project")
+        .expect("sample-project was not found");
+    sample_project.validate_project().await;
+}
+
+#[tokio::test]
+async fn gcs_agent() {
+    let gcs = FakeGcsContainer::start()
+        .await
+        .expect("fake-gcs-server container is available");
+
+    let config = EnvironmentConfig {
+        provider: ProviderConfig::GCS(GcsProviderConfig {
+            base64_contents: None,
+            bucket: gcs.bucket.clone(),
+            prefix: None,
+            endpoint: Some(gcs.endpoint.clone()),
         }),
         ..Default::default()
     };

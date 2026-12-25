@@ -102,6 +102,10 @@ PROVIDER__BUCKET=<bucket-name>
 PROVIDER__BASE64_CONTENTS=<base64-credential-contents>
 ```
 
+`PROVIDER__ENDPOINT` points at another address for the storage API, such as the
+[fake-gcs-server](https://github.com/fsouza/fake-gcs-server) emulator; without
+`PROVIDER__BASE64_CONTENTS`, the requests are then sent unsigned.
+
 ### FileSystem
 ```bash
 PROVIDER__TYPE=Filesystem

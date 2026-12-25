@@ -488,6 +488,10 @@ pub struct GcsProviderConfig {
     pub base64_contents: Option<String>,
     pub bucket: String,
     pub prefix: Option<String>,
+    /// Another address for the storage API, such as an emulator; without credentials, the
+    /// requests are then sent unsigned.
+    #[serde(default)]
+    pub endpoint: Option<String>,
 }
 
 pub fn default_root() -> String {
