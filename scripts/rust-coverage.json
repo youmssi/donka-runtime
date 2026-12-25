@@ -8,13 +8,20 @@
     "src/effective_at.rs",
     "src/engine_ext.rs",
     "src/immutable_loader.rs",
-    "src/provider/zip.rs",
     "src/rate_limit.rs",
     "src/rules_spec.rs",
     "src/schema.rs",
     "src/secret_files.rs",
     "src/spec_derive.rs",
     "src/util",
-    "src/panic.rs"
+    "src/panic.rs",
+    "src/app.rs",
+    "src/artifact_signature.rs",
+    "src/config.rs",
+    "src/connectors.rs",
+    "src/provider",
+    "src/request_id.rs",
+    "src/routes",
+    "src/tsgo.rs"
   ]
 }
