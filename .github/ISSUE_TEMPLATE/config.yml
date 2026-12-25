@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/youmssi/donka-runtime/security/advisories/new
+    about: Never in a public issue. Use private vulnerability reporting.
+  - name: Documentation
+    url: https://github.com/youmssi/donka-docs
+    about: Guides, API references and the answers a bank's security team asks for.
