@@ -8,6 +8,7 @@ pub mod decision_log;
 mod effective_at;
 mod engine_ext;
 mod immutable_loader;
+mod panic;
 mod provider;
 mod rate_limit;
 pub mod request_id;

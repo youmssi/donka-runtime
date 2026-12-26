@@ -3,7 +3,7 @@
 <h1 align="center">Donka Runtime</h1>
 
 <p align="center">
-    Serve released credit decisions over REST, hot-reloaded from object storage
+    Serve released decisions over REST, hot-reloaded from release storage
 </p>
 
 <p align="center">
@@ -31,13 +31,16 @@
 
 ## Introduction
 
-[Donka](https://github.com/youmssi/donka) is a decision management platform for credit and risk
-teams. Analysts build, test and approve scoring rules in Donka Studio, which publishes each
-release to object storage.
+Donka Runtime is the decision service your systems call. It loads released rule sets from
+storage (S3 or MinIO, Azure Blob, Google Cloud Storage or a local folder), picks up a new
+release or a rollback the moment it appears, and evaluates each request with the
+[ZEN engine](https://github.com/gorules/zen): JSON in, a decision out, over REST.
 
-Donka Runtime is the standalone service your systems call for a decision. It loads the releases
-Studio published, reloads them the moment they change, and evaluates them with the
-[ZEN engine](https://github.com/gorules/zen), with no UI and no database to run.
+It runs on its own: no UI, no database, one small container, and it keeps answering with the
+releases it holds when nothing else is reachable. It is part of
+[Donka](https://github.com/youmssi/donka), the business rules management system, where
+[Donka Studio](https://github.com/youmssi/donka) authors and approves the releases the Runtime
+serves.
 
 ## Features
 
@@ -54,6 +57,39 @@ Studio published, reloads them the moment they change, and evaluates them with t
 - **Traces on demand**: `trace: true` shows how each node reached its result
 - **Rules OpenAPI**: one OpenAPI document per project, with schemas derived from the rules
 - **Production-ready**: graceful shutdown, health and version endpoints, one small container
+
+## How the Runtime fits
+
+The Runtime is the only Donka service on the path of a request. Studio publishes releases ahead
+of time and reads the decision log afterwards; neither step waits on the other.
+
+```mermaid
+flowchart LR
+    systems["Your systems<br/>core system, apps, Fieldkit"] -- "evaluate<br/>X-Access-Token" --> runtime
+    subgraph runtime["Donka Runtime · this repository"]
+        api["REST API<br/>Axum"] --> engine["ZEN engine"]
+        engine --> connectors["Connectors"]
+    end
+    store[("Release storage<br/>S3 · MinIO · Azure · GCS · folder")] -- "load and hot reload" --> runtime
+    studio["Donka Studio"] -- "signed releases" --> store
+    connectors -- "HTTPS, allowed hosts only" --> outside["Outside services<br/>bureau, KYC, AML"]
+    runtime -- "decision log, in the background" --> studio
+    style runtime fill:#e8eef7,stroke:#1d4f91,stroke-width:2px
+```
+
+## Stack
+
+| Part | Technology |
+| --- | --- |
+| Service | Rust (stable), Axum 0.8, Tokio, rustls |
+| Rules engine | [ZEN engine](https://github.com/gorules/zen) 2.1.6, the same version as Studio |
+| Release storage | AWS SDK for S3 (and MinIO), Azure Blob Storage, Google Cloud Storage, a local folder, zipped releases |
+| Release signatures | Ed25519 |
+| Connectors | reqwest over rustls, with timeouts, retries and a circuit breaker |
+| API documentation | utoipa (OpenAPI) and Swagger UI |
+| Observability | tracing (JSON logs), OpenTelemetry over OTLP |
+| Image | One container, signed with cosign, with an SBOM and provenance |
+| Tests | cargo test, with MinIO, Azurite and a fake GCS server in Docker |
 
 ## Quick start
 
@@ -103,7 +139,9 @@ Every answer carries an `X-Request-Id` header: the caller's when it is letters, 
 `_` (64 at most), a new one otherwise. Error bodies keep their `code` and also carry `message`
 and `requestId`, and each request writes one JSON log line with its route, status, duration,
 request reference and decision id. This follows the service standard shared by Studio,
-Fieldkit and the CLI.
+Fieldkit and the CLI. A request that stops unexpectedly still gets an answer: `500` with the code
+`evaluate.failed` for an evaluation, which the decision log records, or `internal` for anything
+else, never a closed connection.
 
 ## Documentation
 
@@ -133,7 +171,7 @@ Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first. Storie
 cargo fmt --all --check
 cargo clippy --all-targets
 node scripts/check-links.mjs  # every relative link and heading of the Markdown pages
-cargo test                    # tests/it needs Docker (MinIO, Azurite)
+cargo test                    # tests/it needs Docker (MinIO, Azurite, fake GCS)
 cargo test -p donka-connectors
 ```
 
